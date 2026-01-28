@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - CraveGastos</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: url('https://static.vecteezy.com/system/resources/previews/027/865/586/non_2x/set-of-restaurant-doodles-food-and-drinks-on-black-background-vector.jpg') no-repeat center center fixed;
+      background-size: cover;
+      padding: 30px;
+      color: #000;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 25px;
+      margin-bottom: 30px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      border-left: 6px solid #333;
+    }
+
+    h2, h3 {
+      text-align: center;
+      font-family: 'Lucida Sans', sans-serif;
+      margin-bottom: 15px;
+    }
+
+    p {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    ul {
+      list-style-type: none;
+      padding: 0;
+    }
+
+    li {
+      padding: 10px 0;
+      border-bottom: 1px solid #ccc;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin-top: 15px;
+      font-size: 16px;
+      border-radius: 6px;
+      background-color: #000;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #444;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #aaa;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #eee;
+    }
+
+    #noData {
+      text-align: center;
+      color: red;
+      margin-top: 15px;
+    }
+
+    .center-btn {
+      text-align: center;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="card">
+      <h2>Welcome, Admin!</h2>
+      <p>You have administrative privileges.</p>
+    </div>
+
+    <!-- User Accounts Section -->
+    <div class="card">
+      <h3>User Accounts</h3>
+      <ul id="userList"></ul>
+    </div>
+
+    <!-- Sales Report Section -->
+    <div class="card">
+      <h3>Sales Report</h3>
+
+      <label for="storeSelect">Select Store:</label>
+      <select id="storeSelect"></select>
+
+      <label for="rangeSelect">Select Range:</label>
+      <select id="rangeSelect">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+        <option value="yearly">Yearly</option>
+      </select>
+
+      <div class="center-btn">
+        <button onclick="generateReport()">Generate Report</button>
+      </div>
+
+      <table id="salesTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Total Orders</th>
+            <th>Total Sales (₱)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div id="noData" style="display:none;">No sales data available for the selected criteria.</div>
+    </div>
+
+    <div class="card">
+      <h3>Manage Stores and Menus</h3>
+      <div class="center-btn">
+        <button onclick="window.location.href='Lab_Activity5_StoreMenu_Gomia.html'">Manage Stores and Menus</button>
+      </div>
+    </div>
+
+    <div class="card center-btn">
+      <button onclick="window.location.href='Lab_Activity5_ChangePassword_Gomia.html'">Change Password</button>
+      </br>
+      <button onclick="logout()">Log Out</button>
+    </div>
+  </div>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem('loggedInUser'));
+    if (!user || user.role !== "admin") {
+      alert("Unauthorized access. Redirecting...");
+      window.location.href = "Lab_Activity5_Login_Gomia.html";
+    }
+
+    function logout() {
+      localStorage.removeItem('loggedInUser');
+      window.location.href = "Lab_Activity5_Login_Gomia.html";
+    }
+
+    const predefinedStores = [
+      { id: "store1", name: "El café de Mika", menus: [] },
+      { id: "store2", name: "Kolin's Corner", menus: [] },
+      { id: "store3", name: "Anne's Bistro", menus: [] }
+    ];
+
+    let stores = JSON.parse(localStorage.getItem("stores") || "[]");
+    predefinedStores.forEach(store => {
+      if (!stores.find(s => s.id === store.id)) {
+        stores.push(store);
+      }
+    });
+    localStorage.setItem("stores", JSON.stringify(stores));
+
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+    const userList = document.getElementById('userList');
+    users.forEach(u => {
+      const li = document.createElement('li');
+      li.textContent = `${u.firstname || "No Name"} ${u.lastname || ""} - ${u.email} - Role: ${u.role || "user"}`;
+      userList.appendChild(li);
+    });
+
+    function generateReport() {
+      const store = document.getElementById("storeSelect").value;
+      const range = document.getElementById("rangeSelect").value;
+      const sales = JSON.parse(localStorage.getItem("sales") || "[]");
+      const filtered = sales.filter(s => s.store === store);
+
+      const grouped = {};
+      filtered.forEach(sale => {
+        const d = new Date(sale.date);
+        let key;
+        switch (range) {
+          case "daily":
+            key = d.toISOString().split('T')[0];
+            break;
+          case "weekly":
+            key = `${d.getFullYear()}-W${getWeekNumber(d)}`;
+            break;
+          case "monthly":
+            key = `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}`;
+            break;
+          case "yearly":
+            key = `${d.getFullYear()}`;
+            break;
+        }
+        if (!grouped[key]) grouped[key] = { count: 0, total: 0 };
+        grouped[key].count += 1;
+        grouped[key].total += sale.total;
+      });
+
+      const table = document.getElementById("salesTable");
+      const tbody = table.querySelector("tbody");
+      const noDataMsg = document.getElementById("noData");
+      tbody.innerHTML = "";
+
+      const entries = Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0]));
+
+      if (entries.length === 0) {
+        table.style.display = "none";
+        noDataMsg.style.display = "block";
+      } else {
+        entries.forEach(([date, data]) => {
+          const row = `<tr><td>${date}</td><td>${data.count}</td><td>₱${data.total.toFixed(2)}</td></tr>`;
+          tbody.innerHTML += row;
+        });
+        table.style.display = "table";
+        noDataMsg.style.display = "none";
+      }
+    }
+
+    function getWeekNumber(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function renderStoresDropdown() {
+      const storeSelect = document.getElementById("storeSelect");
+      storeSelect.innerHTML = "";
+      stores.forEach(store => {
+        const option = document.createElement("option");
+        option.value = store.id;
+        option.textContent = store.name;
+        storeSelect.appendChild(option);
+      });
+    }
+
+    renderStoresDropdown();
+  </script>
+</body>
+</html>

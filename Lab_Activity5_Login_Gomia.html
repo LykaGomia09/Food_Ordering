@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CraveGastos - Login</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: url('https://static.vecteezy.com/system/resources/previews/027/865/586/non_2x/set-of-restaurant-doodles-food-and-drinks-on-black-background-vector.jpg') no-repeat center center fixed;
+      background-size: cover;
+      padding: 30px;
+      color: #000;
+    }
+    .container {
+      max-width: 400px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(250, 250, 250, 0.5);
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-family: 'Lucida Sans', sans-serif;
+    }
+    input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #000;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    a {
+      display: block;
+      margin-top: 15px;
+      text-align: center;
+      color: #000;
+    }
+    #message {
+      text-align: center;
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Log In</h2>
+    <input type="email" id="email" placeholder="Email or Username" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button onclick="login()">Login</button>
+    <div id="message"></div>
+    <a href="Lab_Activity5_Signup_Gomia.html">Don't have an account? Sign Up</a>
+  </div>
+
+  <script>
+    const defaultAdmin = {
+      username: "admin",
+      email: "admin@cravegastos.com",
+      password: "12345",
+      role: "admin"
+    };
+
+    // Load users, add admin if missing
+    let users = JSON.parse(localStorage.getItem('users') || '[]');
+    const adminExists = users.some(u => u.email === defaultAdmin.email);
+    if (!adminExists) {
+      users.push(defaultAdmin);
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    function login() {
+      const emailOrUsername = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      const user = users.find(u =>
+        (u.email === emailOrUsername || u.username === emailOrUsername) &&
+        u.password === password
+      );
+
+      if (user) {
+        localStorage.setItem('loggedInUser', JSON.stringify(user));
+        if (user.role === "admin") {
+          window.location.href = "Lab_Activity5_AdminDashboard_Gomia.html"; // Admin dashboard
+        } else {
+          window.location.href = "Lab_Activity5_Gomia.html"; // Regular user menu
+        }
+      } else {
+        document.getElementById('message').textContent = "Invalid email/username or password.";
+      }
+    }
+  </script>
+</body>
+</html>

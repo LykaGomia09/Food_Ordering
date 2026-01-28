@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CraveGastos - Your Cart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-image: url('https://static.vecteezy.com/system/resources/previews/027/865/586/non_2x/set-of-restaurant-doodles-food-and-drinks-on-black-background-vector.jpg');
+      background-size: cover;
+      background-attachment: fixed;
+      padding: 30px;
+      color: #000;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.2);
+    }
+    h2, h3 {
+      text-align: center;
+      font-family: 'Lucida Sans', sans-serif;
+      margin-bottom: 15px;
+    }
+    .store-section {
+      margin-bottom: 30px;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      border: 1px solid #aaa;
+      padding: 10px;
+      border-radius: 10px;
+      background-color: #f9f9f9;
+    }
+    .menu-item img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 15px;
+    }
+    .menu-details {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .menu-info {
+      flex-grow: 1;
+    }
+    .menu-controls {
+      display: flex;
+      align-items: center;
+    }
+    .menu-controls button {
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      border: none;
+      background-color: #000;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .menu-controls input {
+      width: 40px;
+      text-align: center;
+      margin: 0 5px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .total {
+      font-weight: bold;
+      margin-top: 20px;
+      text-align: right;
+      font-size: 18px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      background-color: #000000;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background-color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Your Cart</h2>
+    <div id="cartList"></div>
+    <div class="total" id="totalAmount">Total: ₱0.00</div>
+    <button class="btn" onclick="window.location.href='Lab_Activity5_Gomia.html'">Back to Menu</button>
+    <button class="btn" onclick="goToCheckout()">Proceed to Checkout</button>
+  </div>
+
+  <script>
+    const stores = JSON.parse(localStorage.getItem('stores') || '[]');
+    const storeNames = {};
+    stores.forEach(store => {
+    storeNames[store.id] = store.name;
+    });
+
+
+    let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const cartList = document.getElementById('cartList');
+    const totalAmount = document.getElementById('totalAmount');
+
+    function groupByStore(items) {
+      const grouped = {};
+      items.forEach(item => {
+        const store = item.store || 'unknown';
+        if (!grouped[store]) grouped[store] = [];
+        grouped[store].push(item);
+      });
+      return grouped;
+    }
+
+    function renderCart() {
+      cartList.innerHTML = '';
+      let total = 0;
+
+      const groupedCart = groupByStore(cart);
+
+      for (const storeKey in groupedCart) {
+        const storeItems = groupedCart[storeKey];
+        const storeDiv = document.createElement('div');
+        storeDiv.classList.add('store-section');
+
+        const storeHeader = document.createElement('h3');
+        storeHeader.textContent = storeNames[storeKey] || 'Unknown Store';
+        storeDiv.appendChild(storeHeader);
+
+        storeItems.forEach(item => {
+          const index = cart.findIndex(ci => ci.name === item.name && ci.store === item.store);
+          const subtotal = item.price * item.qty;
+          total += subtotal;
+
+          const itemDiv = document.createElement('div');
+          itemDiv.classList.add('menu-item');
+          itemDiv.innerHTML = `
+            <div class="menu-details">
+              <img src="${item.image}" alt="${item.name}">
+              <div class="menu-info">
+                <strong>${item.name}</strong><br>
+                ₱${item.price} each<br>
+                Subtotal: ₱${subtotal.toFixed(2)}
+              </div>
+            </div>
+            <div class="menu-controls">
+              <button onclick="adjustQty(${index}, -1)">−</button>
+              <input type="text" value="${item.qty}" readonly>
+              <button onclick="adjustQty(${index}, 1)">+</button>
+              <button style="margin-left:10px;" onclick="removeItem(${index})">🗑</button>
+            </div>
+          `;
+          storeDiv.appendChild(itemDiv);
+        });
+
+        cartList.appendChild(storeDiv);
+      }
+
+      totalAmount.textContent = `Total: ₱${total.toFixed(2)}`;
+    }
+
+    function adjustQty(index, delta) {
+      if (!cart[index]) return;
+      cart[index].qty = Math.max(1, cart[index].qty + delta);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function removeItem(index) {
+      if (!cart[index]) return;
+      cart.splice(index, 1);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function goToCheckout() {
+      if (cart.length === 0) {
+        alert("Your cart is empty. Add items before checking out.");
+        return;
+      }
+      const confirmCheckout = confirm("Are you sure you want to proceed to checkout?");
+      if (confirmCheckout) {
+        window.location.href = 'Lab_Activity5_Checkout_Gomia.html';
+      }
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>

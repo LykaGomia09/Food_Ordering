@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CraveGastos - Main Interface</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-image: url(https://static.vecteezy.com/system/resources/previews/027/865/586/non_2x/set-of-restaurant-doodles-food-and-drinks-on-black-background-vector.jpg);
+      padding: 30px;
+      color: #000000;
+    }
+    h1, h3 {
+      font-family: 'Lucida Sans', sans-serif;
+      text-align: center;
+    }
+    h1 {
+      color: #000000;
+      margin-bottom: 5px;
+      font-size: 2.5em;
+    }
+    h3 {
+      margin-bottom: 30px;
+    }
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(250, 250, 250, 0.466);
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+    select#store {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      border: 1px solid #aaa9a9;
+      padding: 10px;
+      border-radius: 10px;
+      background-color: #f9f9f9;
+    }
+    .menu-item img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 15px;
+    }
+    .menu-details {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .menu-info {
+      flex-grow: 1;
+    }
+    .menu-controls {
+      display: flex;
+      align-items: center;
+    }
+    .menu-controls button {
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      border: none;
+      background-color: #000;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .menu-controls input {
+      width: 30px;
+      text-align: center;
+      margin: 0 5px;
+      font-size: 16px;
+    }
+    button.main {
+      width: 100%;
+      padding: 12px;
+      background-color: #000000;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    #message {
+      color: green;
+      font-weight: bold;
+      margin: 10px 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CraveGastos</h1>
+    <h3><i>Cravings mo, kita ko.</i></h3>
+
+    <label for="store">Choose a store:</label>
+    <select id="store"></select>
+
+    <div id="menu"></div>
+
+    <button class="main" onclick="addToCart()">Add to Cart</button>
+    <button class="main" onclick="window.location.href='Lab_Activity5_Cart_Gomia.html'">View Cart</button>
+    <button class="main" onclick="logout()">Log Out</button>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    // Load store options from localStorage
+    function populateStoreDropdown() {
+      const storeSelect = document.getElementById("store");
+      const stores = JSON.parse(localStorage.getItem("stores") || "[]");
+
+      storeSelect.innerHTML = '';
+      stores.forEach(store => {
+        const option = document.createElement("option");
+        option.value = store.id;
+        option.textContent = store.name;
+        storeSelect.appendChild(option);
+      });
+
+      if (stores.length > 0) {
+        showMenu(); // Show the first menu by default
+      }
+    }
+
+    function showMenu() {
+      const storeId = document.getElementById("store").value;
+      const stores = JSON.parse(localStorage.getItem("stores") || "[]");
+      const store = stores.find(s => s.id === storeId);
+      const menuDiv = document.getElementById("menu");
+
+      if (!store || !store.menus || store.menus.length === 0) {
+        menuDiv.innerHTML = "<p>No menu items available for this store.</p>";
+        return;
+      }
+
+      menuDiv.innerHTML = `<h3>Menu</h3>`;
+      store.menus.forEach((item, index) => {
+        menuDiv.innerHTML += `
+          <div class="menu-item">
+            <div class="menu-details">
+              <img src="${item.image}" alt="${item.name}" />
+              <div class="menu-info">
+                <strong>${item.name}</strong><br>
+                ₱${item.price}
+              </div>
+            </div>
+            <div class="menu-controls">
+              <button onclick="adjustQty(${index}, -1)">−</button>
+              <input id="qty${index}" type="text" value="0" readonly />
+              <button onclick="adjustQty(${index}, 1)">+</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    function adjustQty(index, delta) {
+      const input = document.getElementById(`qty${index}`);
+      let qty = parseInt(input.value);
+      qty = Math.max(0, qty + delta);
+      input.value = qty;
+    }
+
+    function addToCart() {
+      const storeId = document.getElementById("store").value;
+      const stores = JSON.parse(localStorage.getItem("stores") || "[]");
+      const store = stores.find(s => s.id === storeId);
+      const menu = store ? store.menus : [];
+
+      let cart = JSON.parse(localStorage.getItem("cart") || "[]");
+      let itemAdded = false;
+
+      menu.forEach((item, index) => {
+        const qty = parseInt(document.getElementById(`qty${index}`).value);
+        if (qty > 0) {
+          itemAdded = true;
+          const existingIndex = cart.findIndex(cartItem => cartItem.name === item.name && cartItem.store === storeId);
+          if (existingIndex !== -1) {
+            cart[existingIndex].qty += qty;
+          } else {
+            cart.push({ ...item, qty, store: storeId });
+          }
+          document.getElementById(`qty${index}`).value = 0;
+        }
+      });
+
+      const msg = document.getElementById("message");
+      if (!itemAdded) {
+        msg.textContent = "Please select quantity before adding to cart.";
+        setTimeout(() => msg.textContent = '', 3000);
+        return;
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+      msg.textContent = "Item(s) successfully added to cart!";
+      setTimeout(() => msg.textContent = '', 3000);
+    }
+
+    function logout() {
+      localStorage.removeItem("cart");
+      alert("You have been logged out.");
+      window.location.href = "Lab_Activity5_Login_Gomia.html";
+    }
+
+    // Initial Load
+    document.getElementById("store").addEventListener("change", showMenu);
+    populateStoreDropdown();
+  </script>
+</body>
+</html>

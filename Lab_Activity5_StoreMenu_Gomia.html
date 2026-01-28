@@ -1,0 +1,307 @@
+<!-- Paste this over your current admin file -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Store & Menu Manager - CraveGastos</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: url('https://static.vecteezy.com/system/resources/previews/027/865/586/non_2x/set-of-restaurant-doodles-food-and-drinks-on-black-background-vector.jpg') no-repeat center center fixed;
+      background-size: cover;
+      padding: 30px;
+      color: #000;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(255, 255, 255, 0.4);
+    }
+
+    h2, h3 {
+      text-align: center;
+      font-family: 'Lucida Sans', sans-serif;
+    }
+
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      background: #eee;
+      margin-right: 5px;
+      border-radius: 6px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background-color: #000;
+      color: white;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 45%;
+      margin-right: 10px;
+    }
+
+    button {
+      background-color: #000;
+      color: white;
+      border: none;
+      cursor: pointer;
+      width: 30%;
+      text-align: center;
+    }
+
+    .section {
+      margin-top: 40px;
+      border-top: 1px solid #ddd;
+      padding-top: 20px;
+    }
+
+    .menu-form {
+      margin-top: 15px;
+    }
+
+    .controls {
+      margin-top: 15px;
+    }
+
+    .controls button {
+      margin-right: 10px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      border: 1px solid #aaa9a9;
+      padding: 10px;
+      border-radius: 10px;
+      background-color: #f9f9f9;
+    }
+
+    .menu-item img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 15px;
+    }
+
+    .menu-details {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .menu-info {
+      flex-grow: 1;
+    }
+
+    .menu-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-controls button {
+      width: auto;
+      height: 30px;
+      font-size: 14px;
+      border: none;
+      background-color: #000;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .preview-image {
+      display: block;
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Store & Menu Manager</h2>
+
+    <div class="tabs" id="storeTabs"></div>
+    <div id="tabContents"></div>
+
+    <div class="section">
+      <h3>Add New Store</h3>
+      <input type="text" id="storeName" placeholder="Store Name">
+      <input type="text" id="storeId" placeholder="Store ID (e.g., store4)">
+      <button onclick="addStore()">Add Store</button>
+    </div>
+
+    <button style="margin-top: 20px;" onclick="window.location.href='Lab_Activity5_AdminDashboard_Gomia.html'">Back to Dashboard</button>
+  </div>
+
+  <script>
+    const placeholderImage = "https://via.placeholder.com/100x100?text=No+Image";
+    let stores = JSON.parse(localStorage.getItem("stores") || "[]");
+
+    function saveStores() {
+      localStorage.setItem("stores", JSON.stringify(stores));
+      alert("Changes saved successfully!");
+    }
+
+    function addStore() {
+      const name = document.getElementById("storeName").value.trim();
+      const id = document.getElementById("storeId").value.trim();
+      if (!name || !id) return alert("Please enter store name and ID");
+      if (stores.find(s => s.id === id)) return alert("Store ID already exists.");
+      stores.push({ id, name, menus: [] });
+      saveStores();
+      renderTabs();
+    }
+
+    function renderTabs() {
+      const tabs = document.getElementById("storeTabs");
+      const contents = document.getElementById("tabContents");
+      tabs.innerHTML = '';
+      contents.innerHTML = '';
+
+      stores.forEach((store, index) => {
+        const tab = document.createElement("div");
+        tab.className = "tab" + (index === 0 ? " active" : "");
+        tab.textContent = store.name;
+        tab.onclick = () => activateTab(index);
+        tabs.appendChild(tab);
+
+        const content = document.createElement("div");
+        content.className = "tab-content" + (index === 0 ? " active" : "");
+        content.id = "tab" + index;
+
+        const menuHTML = store.menus && store.menus.length
+          ? store.menus.map((m, mi) => `
+            <div class="menu-item">
+              <div class="menu-details">
+                <img id="preview-${index}-${mi}" src="${m.image || placeholderImage}" alt="${m.name}" />
+                <div class="menu-info">
+                  <input type="text" value="${m.name}" onchange="updateMenu(${index}, ${mi}, 'name', this.value)" />
+                  <input type="number" value="${m.price}" onchange="updateMenu(${index}, ${mi}, 'price', this.value)" />
+                  <input type="text" value="${m.image}" onchange="updateMenuImage(${index}, ${mi}, this.value)" />
+                </div>
+              </div>
+              <div class="menu-controls">
+                <button onclick="deleteMenu(${index}, ${mi})">Delete</button>
+              </div>
+            </div>
+          `).join('')
+          : "<em>No menus yet</em>";
+
+        content.innerHTML = `
+          <div>
+            <h3>${store.name}</h3>
+            <div class="controls">
+              <input type="text" value="${store.name}" onchange="renameStore(${index}, this.value)" />
+              <button onclick="deleteStore(${index})">Delete Store</button>
+            </div>
+            <h4 style="margin-top: 20px;">Menus:</h4>
+            ${menuHTML}
+            <div class="menu-form">
+              <input type="text" id="menuName${index}" placeholder="Menu Name">
+              <input type="number" id="menuPrice${index}" placeholder="Price">
+              <input type="text" id="menuImage${index}" placeholder="Image URL" oninput="updatePreview(${index})">
+              <img id="previewAdd${index}" class="preview-image" src="${placeholderImage}" />
+              <button onclick="addMenu(${index})">Add Menu</button>
+            </div>
+            <button style="margin-top: 15px;" onclick="saveStores()">Save Changes</button>
+          </div>
+        `;
+        contents.appendChild(content);
+      });
+    }
+
+    function activateTab(index) {
+      document.querySelectorAll(".tab").forEach((tab, i) =>
+        tab.classList.toggle("active", i === index)
+      );
+      document.querySelectorAll(".tab-content").forEach((content, i) =>
+        content.classList.toggle("active", i === index)
+      );
+    }
+
+    function renameStore(index, newName) {
+      stores[index].name = newName;
+      renderTabs();
+    }
+
+    function deleteStore(index) {
+      if (confirm("Are you sure you want to delete this store?")) {
+        stores.splice(index, 1);
+        renderTabs();
+      }
+    }
+
+    function addMenu(index) {
+      const name = document.getElementById("menuName" + index).value.trim();
+      const price = parseFloat(document.getElementById("menuPrice" + index).value);
+      const image = document.getElementById("menuImage" + index).value.trim();
+      if (!name || isNaN(price)) return alert("Enter valid name and price");
+
+      if (!stores[index].menus) stores[index].menus = [];
+      stores[index].menus.push({ name, price, image });
+      renderTabs();
+    }
+
+    function updateMenu(storeIndex, menuIndex, field, value) {
+      if (field === 'price') value = parseFloat(value);
+      stores[storeIndex].menus[menuIndex][field] = value;
+    }
+
+    function updateMenuImage(storeIndex, menuIndex, url) {
+      stores[storeIndex].menus[menuIndex].image = url;
+      const img = document.getElementById(`preview-${storeIndex}-${menuIndex}`);
+      img.src = url || placeholderImage;
+    }
+
+    function deleteMenu(storeIndex, menuIndex) {
+      stores[storeIndex].menus.splice(menuIndex, 1);
+      renderTabs();
+    }
+
+    function updatePreview(index) {
+      const url = document.getElementById("menuImage" + index).value.trim();
+      const img = document.getElementById("previewAdd" + index);
+      img.src = url || placeholderImage;
+    }
+
+    renderTabs();
+  </script>
+</body>
+</html>
